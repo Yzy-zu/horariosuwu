@@ -1,7 +1,9 @@
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { Worker } from 'node:worker_threads';
+import { buildSync } from 'esbuild';
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { buildApp } from '../src/app';
 import { openDb, type Db } from '../src/db';
@@ -135,7 +137,7 @@ describe('F3 · reservar', () => {
 
 describe('concurrencia real: conexiones independientes (worker_threads) al mismo archivo', () => {
   const dir = mkdtempSync(join(tmpdir(), 'horarios-'));
-  afterAll(() => rmSync(dir, { recursive: true, force: true }));
+  afterAll(() => { try { rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); } catch { /* Windows puede retener el archivo unos instantes; es un directorio temporal */ } });
   it('4 hilos × 4 alumnos compiten por 5 lugares → nunca se sobrepasa el cupo ni hay duplicados', async () => {
     const file = join(dir, 'c.db');
     const dbf = openDb(file);
@@ -143,9 +145,12 @@ describe('concurrencia real: conexiones independientes (worker_threads) al mismo
     const a = buildApp({ db: dbf, clock });
     const id = (await a.inject({ method: 'POST', url: '/api/asesorias', headers: as('asesor-marta'), payload: body({ capacity: 5, date: '2026-12-03' }) })).json().id;
     const all = ['A0001', 'A0002', 'A0003', 'A0004', 'A0005', 'A0006', 'A0007', 'A0008'];
+    // El worker se empaqueta a JavaScript plano: no depende de cargadores de TS ni de la versión de Node/SO.
+    const workerJs = fileURLToPath(new URL('./.booking-worker.bundle.mjs', import.meta.url)); // junto al proyecto para resolver better-sqlite3
+    buildSync({ entryPoints: [fileURLToPath(new URL('./booking-worker.ts', import.meta.url))], bundle: true, platform: 'node', format: 'esm', external: ['better-sqlite3'], outfile: workerJs, logLevel: 'silent' });
     const mk = (students: string[]) =>
       new Promise<Record<string, string>>((ok, ko) => {
-        const w = new Worker(new URL('./booking-worker.ts', import.meta.url), { workerData: { file, advisoryId: id, students }, execArgv: ['--import', 'tsx'] });
+        const w = new Worker(workerJs, { workerData: { file, advisoryId: id, students } });
         w.once('message', ok); w.once('error', ko);
       });
     // cada alumno lo intentan 2 hilos a la vez (duplicado) y 8 alumnos compiten por 5 lugares
@@ -157,5 +162,6 @@ describe('concurrencia real: conexiones independientes (worker_threads) al mismo
     expect(row.seats_taken).toBe(5);
     expect(active).toEqual({ n: 5, d: 5 });
     dbf.close();
+    rmSync(workerJs, { force: true });
   }, 60000);
 });
