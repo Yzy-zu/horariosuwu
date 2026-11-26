@@ -1,0 +1,23 @@
+{
+  "name": "horariosuwu",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Agenda de asesorías entre estudiantes (ODS 4) con motor de asignación de horarios UTM",
+  "workspaces": ["packages/*", "apps/*"],
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "dev": "npm run dev -w @horarios/api",
+    "build": "npm run build -w @horarios/web",
+    "start": "npm run start -w @horarios/api",
+    "seed": "npm run seed -w @horarios/api",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "typecheck": "npm run typecheck --workspaces --if-present"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "typescript": "^5.7.0",
+    "vitest": "^2.1.8",
+    "tsx": "^4.19.2"
+  }
+}

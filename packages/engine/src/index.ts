@@ -1,0 +1,11 @@
+export * from './grid';
+export * from './types';
+export * from './config';
+export { Occupancy } from './occupancy';
+export { splitHours, mulberry32 } from './solver';
+export { groupPenalty, totalPenalty, toScore, gapHours } from './scoring';
+export { validateSchedule } from './validate';
+export { propose, applyProposal, checkRequest, resolveConfig, type PartialConfig } from './propose';
+export { computeImpact, type ImpactReport, type AffectedStudent, type ImpactStatus } from './impact';
+export { validateSelection, findConflicts, timetableOf, overlaps, type SelectionReport, type Suggestion } from './student';
+export { buildDemoState, type DemoOptions } from './generator';

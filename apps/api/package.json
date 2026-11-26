@@ -1,0 +1,24 @@
+{
+  "name": "@horarios/api",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "main": "src/server.ts",
+  "dependencies": {
+    "@horarios/engine": "*",
+    "@horarios/shared": "*",
+    "@fastify/static": "^8.0.3",
+    "better-sqlite3": "^11.7.0",
+    "fastify": "^5.2.0",
+    "zod": "^3.24.1"
+  },
+  "devDependencies": {
+    "@types/better-sqlite3": "^7.6.12"
+  },
+  "scripts": {
+    "dev": "tsx watch src/server.ts",
+    "start": "tsx src/server.ts",
+    "seed": "tsx src/seed-cli.ts",
+    "typecheck": "tsc -p tsconfig.json"
+  }
+}
